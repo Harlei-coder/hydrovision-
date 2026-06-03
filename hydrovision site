@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HydroVision - Painel do Produtor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-deep: #060F0B;
+            --bg-main: #0A1A14;
+            --bg-card: #0F2A1E;
+            --bg-card-hover: #143828;
+            --border: #1A4030;
+            --border-light: #245A40;
+            --text-primary: #E8F5E9;
+            --text-secondary: #81C784;
+            --text-muted: #4A7A5A;
+            --accent: #00E4A0;
+            --accent-glow: rgba(0,228,160,0.3);
+            --accent-secondary: #00B8D4;
+            --warning: #F5A623;
+            --danger: #EF5350;
+            --success: #4CAF50;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        h1, h2, h3, h4, h5 {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            min-width: 260px;
+            background: var(--bg-main);
+            border-right: 1px solid var(--border);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 50;
+        }
+
+        .sidebar.collapsed {
+            width: 72px;
+            min-width: 72px;
+        }
+
+        .sidebar.collapsed .nav-text,
+        .sidebar.collapsed .logo-text,
+        .sidebar.collapsed .user-info,
+        .sidebar.collapsed .section-label {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .sidebar.collapsed .nav-item i {
+            margin-right: 0;
+            font-size: 1.2rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 11px 16px;
+            margin: 2px 8px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            color: var(--text-muted);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0;
+            width: 3px; height: 100%;
+            background: var(--accent);
+            border-radius: 0 3px 3px 0;
+            transform: scaleY(0);
+            transition: transform 0.25s ease;
+        }
+
+        .nav-item:hover {
+            background: rgba(0,228,160,0.06);
+            color: var(--text-secondary);
+        }
+
+        .nav-item.active {
+            background: rgba(0,228,160,0.1);
+            color: var(--accent);
+        }
+
+        .nav-item.active::before {
+            transform: scaleY(1);
+        }
+
+        .nav-item i {
+            width: 20px;
+            text-align: center;
+            margin-right: 12px;
+            font-size: 1rem;
+            transition: all 0.25s;
+        }
+
+        .nav-item.active i {
+            filter: drop-shadow(0 0 6px var(--accent-glow));
+        }
+
+        /* Área principal */
+        .main-content {
+            flex: 1;
+            overflow-y: auto;
+            background: var(--bg-deep);
+            position: relative;
+        }
+
+        .main-content::before {
+            content: '';
+            position: fixed;
+            top: -200px; right: -200px;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(0,228,160,0.04) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Cards */
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .metric-card:hover {
+            border-color: var(--border-light);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+
+        .metric-card:hover::after {
+            opacity: 1;
+        }
+
+        /* Status badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-growing { background: rgba(0,228,160,0.15); color: #00E4A0; }
+        .status-harvest { background: rgba(245,166,35,0.15); color: #F5A623; }
+        .status-seedling { background: rgba(0,184,212,0.15); color: #00B8D4; }
+        .status-dormant { background: rgba(158,158,158,0.15); color: #9E9E9E; }
+
+        /* Gráficos */
+        .chart-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Tabelas */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .data-table th {
+            background: rgba(0,228,160,0.06);
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(26,64,48,0.5);
+            font-size: 0.88rem;
+            color: var(--text-primary);
+        }
+
+        .data-table tr:hover td {
+            background: rgba(0,228,160,0.03);
+        }
+
+        /* Sensor gauge */
+        .gauge-ring {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-ring svg {
+            position: absolute;
+            top: 0; left: 0;
+            transform: rotate(-90deg);
+        }
+
+        .gauge-ring .gauge-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            z-index: 1;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 20px; right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 14px 20px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideInToast 0.4s ease;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            min-width: 280px;
+        }
+
+        .toast-success { background: #0D3B2E; border: 1px solid #1A5A40; color: #4CAF50; }
+        .toast-warning { background: #3B2E0D; border: 1px solid #5A401A; color: #F5A623; }
+        .toast-danger { background: #3B0D0D; border: 1px solid #5A1A1A; color: #EF5350; }
+        .toast-info { background: #0D2E3B; border: 1px solid #1A405A; color: #00B8D4; }
+
+        @keyframes slideInToast {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 28px;
+            max-width: 520px;
+            width: 90%;
+            animation: scaleIn 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* Inputs */
+        .form-input {
+            background: var(--bg-deep);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            width: 100%;
+            transition: border-color 0.2s;
+            outline: none;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0,228,160,0.1);
+        }
+
+        .form-input::placeholder { color: var(--text-muted); }
+
+        .form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%234A7A5A' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 36px;
+        }
+
+        /* Botão primário */
+        .btn-primary {
+            background: linear-gradient(135deg, #00E4A0, #00B87A);
+            color: #060F0B;
+            font-weight: 700;
+            padding: 10px 22px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.88rem;
+            transition: all 0.25s;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(0,228,160,0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            padding: 10px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            transition: all 0.25s;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-light);
+            background: rgba(0,228,160,0.05);
+        }
+
+        /* Animação de pulso para status ao vivo */
+        .pulse-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: inline-block;
+            position: relative;
+        }
+
+        .pulse-dot::after {
+            content: '';
+            position: absolute;
+            top: -3px; left: -3px;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            animation: pulseDot 2s ease infinite;
+        }
+
+        @keyframes pulseDot {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        /* Progress bar */
+        .progress-bar {
+            height: 6px;
+            background: rgba(0,228,160,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 1s ease;
+        }
+
+        /* Navbar topbar */
+        .topbar {
+            background: var(--bg-main);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+
+        /* Alerta de sensor */
+        .alert-card {
+            padding: 12px 16px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.85rem;
+        }
+
+        .alert-warning { background: rgba(245,166,35,0.08); border: 1px solid rgba(245,166,35,0.2); color: #F5A623; }
+        .alert-danger { background: rgba(239,83,80,0.08); border: 1px solid rgba(239,83,80,0.2); color: #EF5350; }
+        .alert-info { background: rgba(0,184,212,0.08); border: 1px solid rgba(0,184,212,0.2); color: #00B8D4; }
+
+        /* Animacao de entrada */
+        .fade-up {
+            animation: fadeUp 0.5s ease forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -260px;
+                z-index: 100;
+            }
+            .sidebar.mobile-open { left: 0; }
+            .mobile-overlay {
+                position: fixed;
+                top: 0; left: 0;
+                width: 100%; height: 100%;
+                background: rgba(0,0,0,0.5);
+                z-index: 90;
+            }
+        }
+
+        /* Partículas de fundo no header */
+        .header-particles {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .header-particles span {
+            position: absolute;
+            width: 2px; height: 2px;
+            background: var(--accent);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: floatParticle 8s ease-in-out infinite;
+        }
+
+        @keyframes floatParticle {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
+            50% { transform: translateY(-30px) translateX(15px); opacity: 0.6; }
+        }
+
+        /* Planta card com imagem */
+        .plant-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .plant-card:hover {
+            border-color: var(--border-light);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+        }
+
+        .plant-card-img {
+            height: 140px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .plant-card-img::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 100%; height: 60%;
+            background: linear-gradient(to top, var(--bg-card), transparent);
+        }
+
+        /* Tab navigation */
+        .tab-btn {
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+        }
+
+        .tab-btn.active {
+            background: rgba(0,228,160,0.12);
+            color: var(--accent);
+        }
+
+        .tab-btn:hover:not(.active) {
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+
+<div id="app" style="display:flex; height:100vh;">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div style="padding:20px 16px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border);">
+            <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#00E4A0,#00B87A);display:flex;align-items:center;justify-content:center;">
+                <i class="fas fa-leaf" style="color:#060F0B;font-size:1rem;"></i>
+            </div>
+            <div class="logo-text">
+                <div style="font-family:'Space Grotesk';font-weight:700;font-size:1.1rem;color:var(--accent);">HydroVision</div>
+                <div style="font-size:0.65rem;color:var(--text-muted);letter-spacing:1px;">PAINEL DO PRODUTOR</div>
+            </div>
+        </div>
+
+        <nav style="flex:1; padding:12px 0; overflow-y:auto;">
+            <div class="section-label" style="padding:4px 24px 8px;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.2px;">Principal</div>
+            <div class="nav-item active" data-page="dashboard" onclick="navigateTo('dashboard')">
+                <i class="fas fa-th-large"></i>
+                <span class="nav-text">Dashboard</span>
+            </div>
+            <div class="nav-item" data-page="plantio" onclick="navigateTo('plantio')">
+                <i class="fas fa-seedling"></i>
+                <span class="nav-text">Plantio</span>
+            </div>
+            <div class="nav-item" data-page="monitoramento" onclick="navigateTo('monitoramento')">
+                <i class="fas fa-chart-line"></i>
+                <span class="nav-text">Monitoramento</span>
+            </div>
+            <div class="nav-item" data-page="financeiro" onclick="navigateTo('financeiro')">
+                <i class="fas fa-wallet"></i>
+                <span class="nav-text">Financeiro</span>
+            </div>
+
+            <div class="section-label" style="padding:16px 24px 8px;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.2px;">Sistema</div>
+            <div class="nav-item" data-page="ajustes" onclick="navigateTo('ajustes')">
+                <i class="fas fa-sliders-h"></i>
+                <span class="nav-text">Ajustes</span>
+            </div>
+            <div class="nav-item" data-page="historico" onclick="navigateTo('historico')">
+                <i class="fas fa-clock-rotate-left"></i>
+                <span class="nav-text">Histórico</span>
+            </div>
+            <div class="nav-item" data-page="notificacoes" onclick="navigateTo('notificacoes')">
+                <i class="fas fa-bell"></i>
+                <span class="nav-text">Notificações</span>
+                <span class="nav-text" style="margin-left:auto;background:var(--danger);color:#fff;font-size:0.65rem;padding:2px 7px;border-radius:10px;">3</span>
+            </div>
+        </nav>
+
+        <div style="padding:16px; border-top:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:10px;padding:8px;">
+                <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#00B8D4,#0091EA);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;color:#fff;">CM</div>
+                <div class="user-info">
+                    <div style="font-size:0.85rem;font-weight:600;">Carlos Mendes</div>
+                    <div style="font-size:0.7rem;color:var(--text-muted);">Produtor Hidropônico</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Conteúdo principal -->
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+        <!-- Topbar -->
+        <header class="topbar">
+            <div style="display:flex;align-items:center;gap:14px;">
+                <button onclick="toggleSidebar()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.1rem;">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div>
+                    <h2 id="page-title" style="font-family:'Space Grotesk';font-weight:700;font-size:1.2rem;">Dashboard</h2>
+                    <p id="page-subtitle" style="font-size:0.75rem;color:var(--text-muted);">Visão geral da sua operação hidropônica</p>
+                </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;">
+                <div style="position:relative;">
+                    <input type="text" placeholder="Buscar..." class="form-input" style="width:220px;padding:8px 14px 8px 36px;font-size:0.82rem;">
+                    <i class="fas fa-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:0.8rem;"></i>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:rgba(0,228,160,0.08);border:1px solid rgba(0,228,160,0.15);">
+                    <span class="pulse-dot"></span>
+                    <span style="font-size:0.75rem;color:var(--accent);font-weight:600;">Online</span>
+                </div>
+                <button onclick="showNotifications()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1rem;position:relative;">
+                    <i class="fas fa-bell"></i>
+                    <span style="position:absolute;top:-4px;right:-4px;width:8px;height:8px;background:var(--danger);border-radius:50;border:2px solid var(--bg-main);border-radius:50%;"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Páginas -->
+        <main class="main-content" id="main-content">
+            <!-- As páginas serão renderizadas via JS -->
+        </main>
+    </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ===== DADOS DA APLICAÇÃO =====
+const appData = {
+    // Dados do financeiro
+    finance: {
+        receitaMensal: 28450,
+        despesaMensal: 12380,
+        lucroMensal: 16070,
+        margemLucro: 56.5,
+        receitaAnual: 312400,
+        despesaAnual: 148560,
+        transacoes: [
+            { id: 1, tipo: 'receita', categoria: 'Venda Alface', descricao: 'Alface Crespa - Lote #47', valor: 3200, data: '2024-01-15' },
+            { id: 2, tipo: 'despesa', categoria: 'Insumos', descricao: 'Solução nutritiva A+B', valor: -890, data: '2024-01-14' },
+            { id: 3, tipo: 'receita', categoria: 'Venda Rúcula', descricao: 'Rúcula Orgânica - Lote #12', valor: 1850, data: '2024-01-13' },
+            { id: 4, tipo: 'despesa', categoria: 'Energia', descricao: 'Conta de energia - Jan', valor: -1240, data: '2024-01-12' },
+            { id: 5, tipo: 'receita', categoria: 'Venda Manjericão', descricao: 'Manjericão Italiano - Lote #23', valor: 2100, data: '2024-01-11' },
+            { id: 6, tipo: 'despesa', categoria: 'Manutenção', descricao: 'Reparo bomba setor B', valor: -450, data: '2024-01-10' },
+            { id: 7, tipo: 'receita', categoria: 'Venda Tomate', descricao: 'Tomate Cereja - Lote #31', valor: 4500, data: '2024-01-09' },
+            { id: 8, tipo: 'despesa', categoria: 'Sementes', descricao: 'Sementes premium importadas', valor: -680, data: '2024-01-08' },
+        ],
+        receitaMensalHist: [18200, 21500, 24800, 22100, 26300, 28450],
+        despesaMensalHist: [9800, 10200, 11800, 10900, 11500, 12380],
+        meses: ['Ago', 'Set', 'Out', 'Nov', 'Dez', 'Jan']
+    },
+
+    // Dados de plantio
+    plantio: {
+        cultivos: [
+            { id: 1, nome: 'Alface Crespa', variedade: 'Vanda', status: 'crescimento', plantio: '2024-01-05', colheitaPrev: '2024-02-02', setor: 'A1', quantidade: 240, progresso: 65, ph: 6.2, ec: 1.4 },
+            { id: 2, nome: 'Rúcula', variedade: 'Folha Larga', status: 'colheita', plantio: '2023-12-20', colheitaPrev: '2024-01-18', setor: 'A2', quantidade: 180, progresso: 95, ph: 6.0, ec: 1.2 },
+            { id: 3, nome: 'Manjericão', variedade: 'Italiano', status: 'crescimento', plantio: '2024-01-08', colheitaPrev: '2024-02-12', setor: 'B1', quantidade: 120, progresso: 40, ph: 6.5, ec: 1.6 },
+            { id: 4, nome: 'Tomate Cereja', variedade: 'Cherry Red', status: 'muda', plantio: '2024-01-12', colheitaPrev: '2024-04-15', setor: 'C1', quantidade: 60, progresso: 15, ph: 6.3, ec: 2.0 },
+            { id: 5, nome: 'Couve', variedade: 'Manteiga', status: 'crescimento', plantio: '2024-01-02', colheitaPrev: '2024-02-10', setor: 'A3', quantidade: 200, progresso: 72, ph: 6.1, ec: 1.5 },
+            { id: 6, nome: 'Espinafre', variedade: 'Gigante', status: 'colheita', plantio: '2023-12-15', colheitaPrev: '2024-01-16', setor: 'B2', quantidade: 150, progresso: 98, ph: 6.4, ec: 1.3 },
+        ],
+        setores: [
+            { id: 'A1', nome: 'Setor A1 - NFT', capacidade: 300, ocupacao: 240, tipo: 'NFT' },
+            { id: 'A2', nome: 'Setor A2 - NFT', capacidade: 200, ocupacao: 180, tipo: 'NFT' },
+            { id: 'A3', nome: 'Setor A3 - NFT', capacidade: 250, ocupacao: 200, tipo: 'NFT' },
+            { id: 'B1', nome: 'Setor B1 - DFT', capacidade: 150, ocupacao: 120, tipo: 'DFT' },
+            { id: 'B2', nome: 'Setor B2 - DFT', capacidade: 180, ocupacao: 150, tipo: 'DFT' },
+            { id: 'C1', nome: 'Setor C1 - Dutch Bucket', capacidade: 80, ocupacao: 60, tipo: 'Dutch Bucket' },
+        ]
+    },
+
+    // Dados de monitoramento
+    monitoramento: {
+        sensores: {
+            ph: { valor: 6.2, min: 5.5, max: 6.8, unidade: 'pH', status: 'ok' },
+            ec: { valor: 1.5, min: 1.0, max: 2.5, unidade: 'mS/cm', status: 'ok' },
+            temperatura: { valor: 23.4, min: 18, max: 28, unidade: '°C', status: 'ok' },
+            umidade: { valor: 72, min: 50, max: 85, unidade: '%', status: 'ok' },
+            luminosidade: { valor: 850, min: 400, max: 1200, unidade: 'lux', status: 'ok' },
+            oxigenio: { valor: 7.2, min: 5, max: 9, unidade: 'mg/L', status: 'ok' },
+            vazao: { valor: 2.4, min: 1.5, max: 4.0, unidade: 'L/min', status: 'ok' },
+            nivelAgua: { valor: 85, min: 30, max: 100, unidade: '%', status: 'ok' },
+        },
+        alertas: [
+            { id: 1, tipo: 'warning', mensagem: 'pH do setor B1 acima do ideal (6.8)', horario: '14:32', sensor: 'pH' },
+            { id: 2, tipo: 'danger', mensagem: 'Temperatura elevada no setor C1 (29°C)', horario: '13:15', sensor: 'Temperatura' },
+            { id: 3, tipo: 'info', mensagem: 'Solução nutritiva do tanque 2 abaixo de 30%', horario: '11:45', sensor: 'Nível' },
+        ],
+        historicoPH: [6.2, 6.3, 6.1, 6.4, 6.2, 6.5, 6.3, 6.2, 6.6, 6.4, 6.3, 6.2],
+        historicoTemp: [22.1, 22.5, 23.0, 23.4, 24.1, 24.5, 23.8, 23.2, 22.8, 23.4, 23.1, 23.4],
+        historicoEC: [1.4, 1.5, 1.4, 1.6, 1.5, 1.5, 1.4, 1.5, 1.6, 1.5, 1.5, 1.5],
+        horas: ['06h', '08h', '10h', '12h', '14h', '16h', '18h', '20h', '22h', '00h', '02h', '04h']
+    },
+
+    // Ajustes do sistema
+    ajustes: {
+        configuracoes: {
+            notificacoes: true,
+            automacao: true,
+            intervaloLeitura: 15,
+            modoEscuro: true,
+            bombaAutomatica: true,
+            iluminacaoAutomatica: true,
+        },
+        nutrientes: [
+            { nome: 'FloraGro', quantidade: 250, unidade: 'ml', fornecimento: 'Diário' },
+            { nome: 'FloraMicro', quantidade: 180, unidade: 'ml', fornecimento: 'Diário' },
+            { nome: 'FloraBloom', quantidade: 120, unidade: 'ml', fornecimento: 'Semanal' },
+            { nome: 'CalMag+', quantidade: 50, unidade: 'ml', fornecimento: 'Semanal' },
+        ]
+    }
+};
+
+// ===== SISTEMA DE NAVEGAÇÃO =====
+let currentPage = 'dashboard';
+let charts = {};
+
+function navigateTo(page) {
+    currentPage = page;
+
+    // Atualizar navegação ativa
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.page === page);
+    });
+
+    // Atualizar títulos
+    const titles = {
+        dashboard: ['Dashboard', 'Visão geral da sua operação hidropônica'],
+        plantio: ['Plantio', 'Gerencie seus cultivos e setores'],
+        monitoramento: ['Monitoramento', 'Acompanhe em tempo real os sensores'],
+        financeiro: ['Financeiro', 'Controle receitas, despesas e lucro'],
+        ajustes: ['Ajustes', 'Configure o sistema e parâmetros'],
+        historico: ['Histórico', 'Registro de atividades e colheitas'],
+        notificacoes: ['Notificações', 'Alertas e avisos do sistema']
+    };
+
+    document.getElementById('page-title').textContent = titles[page]?.[0] || page;
+    document.getElementById('page-subtitle').textContent = titles[page]?.[1] || '';
+
+    // Destruir gráficos existentes
+    Object.values(charts).forEach(c => c.destroy());
+    charts = {};
+
+    // Renderizar página
+    renderPage(page);
+
+    // Fechar sidebar mobile
+    document.getElementById('sidebar').classList.remove('mobile-open');
+}
+
+function renderPage(page) {
+    const main = document.getElementById('main-content');
+    switch(page) {
+        case 'dashboard': main.innerHTML = renderDashboard(); initDashboardCharts(); break;
+        case 'plantio': main.innerHTML = renderPlantio(); break;
+        case 'monitoramento': main.innerHTML = renderMonitoramento(); initMonitoramentoCharts(); break;
+        case 'financeiro': main.innerHTML = renderFinanceiro(); initFinanceiroCharts(); break;
+        case 'ajustes': main.innerHTML = renderAjustes(); break;
+        case 'historico': main.innerHTML = renderHistorico(); break;
+        case 'notificacoes': main.innerHTML = renderNotificacoes(); break;
+    }
+}
+
+// ===== TOAST =====
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    const icons = { success: 'fa-check-circle', warning: 'fa-exclamation-triangle', danger: 'fa-times-circle', info: 'fa-info-circle' };
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `<i class="fas ${icons[type]}"></i><span>${message}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(100px)'; toast.style.transition = 'all 0.3s'; setTimeout(() => toast.remove(), 300); }, 3500);
+}
+
+// ===== SIDEBAR =====
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    if (window.innerWidth <= 768) {
+        sidebar.classList.toggle('mobile-open');
+    } else {
+        sidebar.classList.toggle('collapsed');
+    }
+}
+
+// ===== FORMATAR MOEDA =====
+function formatCurrency(value) {
+    return 'R$ ' + Math.abs(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ===== FORMATAR DATA =====
+function formatDate(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+    const totalPlantas = appData.plantio.cultivos.reduce((sum, c) => sum + c.quantidade, 0);
+    const cultivosAtivos = appData.plantio.cultivos.filter(c => c.status !== 'dormant').length;
+    const alertasAtivos = appData.monitoramento.alertas.length;
+
+    return `
+    <div style="padding:28px;">
+        <!-- Alertas rápidos -->
+        ${alertasAtivos > 0 ? `
+        <div style="margin-bottom:20px;display:flex;gap:10px;flex-wrap:wrap;" class="fade-up">
+            ${appData.monitoramento.alertas.slice(0,3).map(a => `
+                <div class="alert-card alert-${a.tipo === 'danger' ? 'danger' : a.tipo === 'warning' ? 'warning' : 'info'}">
+                    <i class="fas ${a.tipo === 'danger' ? 'fa-exclamation-circle' : a.tipo === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle'}"></i>
+                    <span>${a.mensagem}</span>
+                    <span style="margin-left:auto;font-size:0.72rem;opacity:0.7;">${a.horario}</span>
+                </div>
+            `).join('')}
+        </div>` : ''}
+
+        <!-- Cards de métricas -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:28px;">
+            <div class="metric-card fade-up" style="animation-delay:0.05s">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <span style="font-size:0.78rem;color:var(--text-muted);font-weight:500;">Receita Mensal</span>
+                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(0,228,160,0.1);display:flex;align-items:center;justify-content:center;">
+                        <i class="fas fa-arrow-trend-up" style="color:var(--accent);font-size:0.9rem;"></i>
+                    </div>
+                </div>
+                <div style="font-family:'Space Grotesk';font-size:1.7rem;font-weight:700;color:var(--accent);">${formatCurrency(appData.finance.receitaMensal)}</div>
+                <div style="font-size:0.75rem;color:var(--success);margin-top:4px;"><i class="fas fa-caret-up"></i> +12.4% vs mês anterior</div>
+            </div>
+
+            <div class="metric-card fade-up" style="animation-delay:0.1s">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <span style="font-size:0.78rem;color:var(--text-muted);font-weight:500;">Cultivos Ativos</span>
+                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(0,184,212,0.1);display:flex;align-items:center;justify-content:center;">
+                        <i class="fas fa-seedling" style="color:var(--accent-secondary);font-size:0.9rem;"></i>
+                    </div>
+                </div>
+                <div style="font-family:'Space Grotesk';font-size:1.7rem;font-weight:700;">${cultivosAtivos}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">${totalPlantas} plantas totais</div>
+            </div>
+
+            <div class="metric-card fade-up" style="animation-delay:0.15s">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <span style="font-size:0.78rem;color:var(--text-muted);font-weight:500;">Margem de Lucro</span>
+                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(245,166,35,0.1);display:flex;align-items:center;justify-content:center;">
+                        <i class="fas fa-percent" style="color:var(--warning);font-size:0.9rem;"></i>
+                    </div>
+                </div>
+                <div style="font-family:'Space Grotesk';font-size:1.7rem;font-weight:700;color:var(--warning);">${appData.finance.margemLucro}%</div>
+                <div style="font-size:0.75rem;color:var(--success);margin-top:4px;"><i class="fas fa-caret-up"></i> +3.2% vs mês anterior</div>
+            </div>
+
+            <div class="metric-card fade-up" style="animation-delay:0.2s">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <span style="font-size:0.78rem;color:var(--text-muted);font-weight:500;">Alertas Ativos</span>
+                    <div style="width:36px;height:36px;border-radius:10px;background:rgba(239,83,80,0.1);display:flex;align-items:center;justify-content:center;">
+                        <i class="fas fa-bell" style="color:var(--danger);font-size:0.9rem;"></i>
+                    </div>
+                </div>
+                <div style="font-family:'Space Grotesk';font-size:1.7rem;font-weight:700;color:${alertasAtivos > 2 ? 'var(--danger)' : 'var(--warning)'}">${alertasAtivos}</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Requer atenção</div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:28px;">
+            <div class="chart-container fade-up" style="animation-delay:0.25s">
+                <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:16px;">Receita vs Despesas (6 meses)</h3>
+                <canvas id="dashChart1" height="200"></canvas>
+            </div>
+            <div class="chart-container fade-up" style="animation-delay:0.3s">
+                <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:16px;">Distribuição por Cultivo</h3>
+                <canvas id="dashChart2" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Cultivos recentes + Sensores rápidos -->
+        <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:16px;">
+            <div class="chart-container fade-up" style="animation-delay:0.35s">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                    <h3 style="font-size:0.95rem;font-weight:600;">Cultivos em Andamento</h3>
+                    <button onclick="navigateTo('plantio')" class="btn-secondary" style="padding:6px 14px;font-size:0.78rem;">Ver todos</button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Cultivo</th>
+                            <th>Setor</th>
+                            <th>Status</th>
+                            <th>Progresso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${appData.plantio.cultivos.slice(0,5).map(c => `
+                        <tr>
+                            <td style="font-weight:600;">${c.nome}</td>
+                            <td style="color:var(--text-muted);">${c.setor}</td>
+                            <td><span class="status-badge status-${c.status === 'colheita' ? 'harvest' : c.status === 'crescimento' ? 'growing' : 'seedling'}">${c.status === 'colheita' ? 'Colheita' : c.status === 'crescimento' ? 'Crescimento' : 'Muda'}</span></td>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <div class="progress-bar" style="width:80px;">
+                                        <div class="progress-fill" style="width:${c.progresso}%;background:${c.progresso > 80 ? 'var(--warning)' : 'var(--accent)'}"></div>
+                                    </div>
+                                    <span style="font-size:0.78rem;color:var(--text-muted);">${c.progresso}%</span>
+                                </div>
+                            </td>
+                        </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="chart-container fade-up" style="animation-delay:0.4s">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                    <h3 style="font-size:0.95rem;font-weight:600;">Sensores Rápidos</h3>
+                    <span class="pulse-dot"></span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    ${Object.entries(appData.monitoramento.sensores).slice(0,6).map(([key, s]) => `
+                    <div style="background:var(--bg-deep);border-radius:10px;padding:12px;text-align:center;">
+                        <div style="font-size:0.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">${key === 'ph' ? 'pH' : key === 'ec' ? 'EC' : key === 'temperatura' ? 'Temp' : key === 'umidade' ? 'Umid' : key === 'luminosidade' ? 'Luz' : 'O₂'}</div>
+                        <div style="font-family:'Space Grotesk';font-size:1.3rem;font-weight:700;color:${s.status === 'ok' ? 'var(--accent)' : 'var(--danger)'}">${s.valor}</div>
+                        <div style="font-size:0.65rem;color:var(--text-muted);">${s.unidade}</div>
+                    </div>
+                    `).join('')}
+                </div>
+            </div>
+        </div>
+    </div>`;
+}
+
+function initDashboardCharts() {
+    // Gráfico receita vs despesas
+    const ctx1 = document.getElementById('dashChart1')?.getContext('2d');
+    if (ctx1) {
+        charts.dash1 = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: appData.finance.meses,
+                datasets: [
+                    {
+                        label: 'Receita',
+                        data: appData.finance.receitaMensalHist,
+                        backgroundColor: 'rgba(0,228,160,0.6)',
+                        borderColor: '#00E4A0',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    },
+                    {
+                        label: 'Despesa',
+                        data: appData.finance.despesaMensalHist,
+                        backgroundColor: 'rgba(239,83,80,0.4)',
+                        borderColor: '#EF5350',
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#81C784', font: { size: 11 } } } },
+                scales: {
+                    x: { ticks: { color: '#4A7A5A' }, grid: { color: 'rgba(26,64,48,0.3)' } },
+                    y: { ticks: { color: '#4A7A5A', callback: v => 'R$ ' + (v/1000) + 'k' }, grid: { color: 'rgba(26,64,48,0.3)' } }
+                }
+            }
+        });
+    }
+
+    // Gráfico distribuição cultivo
+    const ctx2 = document.getElementById('dashChart2')?.getContext('2d');
+    if (ctx2) {
+        const cultCounts = {};
+        appData.plantio.cultivos.forEach(c => { cultCounts[c.nome] = c.quantidade; });
+        charts.dash2 = new Chart(ctx2, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(cultCounts),
+                datasets: [{
+                    data: Object.values(cultCounts),
+                    backgroundColor: ['#00E4A0', '#00B8D4', '#F5A623', '#EF5350', '#9C27B0', '#4CAF50'],
+                    borderWidth: 0,
+                    spacing: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: { legend: { position: 'bottom', labels: { color: '#81C784', font: { size: 10 }, padding: 12, usePointStyle: true } } }
+            }
+        });
+    }
+}
+
+// ===== PLANTIO =====
+function renderPlantio() {
+    return `
+    <div style="padding:28px;">
+        <!-- Ações -->
+        <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;" class="fade-up">
+            <button class="btn-primary" onclick="openModalNovoCultivo()"><i class="fas fa-plus" style="margin-right:6px;"></i>Novo Cultivo</button>
+            <button class="btn-secondary" onclick="showToast('Calendário em desenvolvimento', 'info')"><i class="fas fa-calendar" style="margin-right:6px;"></i>Calendário</button>
+            <button class="btn-secondary" onclick="showToast('Relatório exportado com sucesso', 'success')"><i class="fas fa-download" style="margin-right:6px;"></i>Exportar</button>
+        </div>
+
+        <!-- Setores -->
+        <div class="fade-up" style="animation-delay:0.1s;margin-bottom:28px;">
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:14px;">Setores de Cultivo</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;">
+                ${appData.plantio.setores.map(s => {
+                    const pct = Math.round((s.ocupacao / s.capacidade) * 100);
+                    return `
+                    <div class="metric-card" style="cursor:pointer;" onclick="showToast('Setor ${s.id}: ${s.tipo} - ${pct}% ocupado', 'info')">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                            <span style="font-weight:600;font-size:0.9rem;">${s.id}</span>
+                            <span style="font-size:0.7rem;color:var(--accent-secondary);background:rgba(0,184,212,0.1);padding:2px 8px;border-radius:4px;">${s.tipo}</span>
+                        </div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:8px;">${s.ocupacao}/${s.capacidade} plantas</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width:${pct}%;background:${pct > 90 ? 'var(--danger)' : pct > 70 ? 'var(--warning)' : 'var(--accent)'}"></div>
+                        </div>
+                        <div style="text-align:right;font-size:0.7rem;color:var(--text-muted);margin-top:4px;">${pct}%</div>
+                    </div>`;
+                }).join('')}
+            </div>
+        </div>
+
+        <!-- Cultivos -->
+        <div class="fade-up" style="animation-delay:0.2s;">
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:14px;">Meus Cultivos</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+                ${appData.plantio.cultivos.map(c => `
+                <div class="plant-card" onclick="showToast('Detalhes de ${c.nome} - ${c.variedade}', 'info')">
+                    <div class="plant-card-img" style="background-image:url('https://picsum.photos/seed/${c.nome.replace(/\s/g,'')}/400/280.jpg');">
+                        <div style="position:absolute;top:10px;right:10px;z-index:2;">
+                            <span class="status-badge status-${c.status === 'colheita' ? 'harvest' : c.status === 'crescimento' ? 'growing' : 'seedling'}">${c.status === 'colheita' ? 'Pronto para Colheita' : c.status === 'crescimento' ? 'Em Crescimento' : 'Fase de Muda'}</span>
+                        </div>
+                    </div>
+                    <div style="padding:16px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                            <h4 style="font-size:1rem;font-weight:700;">${c.nome}</h4>
+                            <span style="font-size:0.75rem;color:var(--text-muted);">${c.setor}</span>
+                        </div>
+                        <div style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:12px;">${c.variedade} · ${c.quantidade} plantas</div>
+                        <div class="progress-bar" style="margin-bottom:8px;">
+                            <div class="progress-fill" style="width:${c.progresso}%;background:${c.progresso > 85 ? 'var(--warning)' : 'var(--accent)'}"></div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-muted);">
+                            <span>Plantio: ${formatDate(c.plantio)}</span>
+                            <span>Colheita: ${formatDate(c.colheitaPrev)}</span>
+                        </div>
+                        <div style="display:flex;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+                            <div style="font-size:0.75rem;"><span style="color:var(--text-muted);">pH</span> <span style="color:var(--accent);font-weight:600;">${c.ph}</span></div>
+                            <div style="font-size:0.75rem;"><span style="color:var(--text-muted);">EC</span> <span style="color:var(--accent-secondary);font-weight:600;">${c.ec}</span></div>
+                        </div>
+                    </div>
+                </div>
+                `).join('')}
+            </div>
+        </div>
+    </div>`;
+}
+
+// ===== MONITORAMENTO =====
+function renderMonitoramento() {
+    const s = appData.monitoramento.sensores;
+    return `
+    <div style="padding:28px;">
+        <!-- Alertas -->
+        <div style="margin-bottom:24px;" class="fade-up">
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:14px;">Alertas do Sistema</h3>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                ${appData.monitoramento.alertas.map(a => `
+                <div class="alert-card alert-${a.tipo === 'danger' ? 'danger' : a.tipo === 'warning' ? 'warning' : 'info'}">
+                    <i class="fas ${a.tipo === 'danger' ? 'fa-exclamation-circle' : a.tipo === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle'}"></i>
+                    <span>${a.mensagem}</span>
+                    <span style="margin-left:auto;font-size:0.72rem;opacity:0.7;">${a.horario}</span>
+                    <button onclick="showToast('Alerta resolvido', 'success')" style="background:none;border:none;color:inherit;cursor:pointer;opacity:0.6;font-size:0.8rem;"><i class="fas fa-times"></i></button>
+                </div>
+                `).join('')}
+            </div>
+        </div>
+
+        <!-- Sensores em tempo real -->
+        <div class="fade-up" style="animation-delay:0.1s;margin-bottom:28px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+                <h3 style="font-size:1rem;font-weight:600;">Sensores em Tempo Real</h3>
+                <span class="pulse-dot"></span>
+                <span style="font-size:0.75rem;color:var(--accent);">Ao vivo</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;">
+                ${Object.entries(s).map(([key, sensor]) => {
+                    const pct = Math.min(100, Math.max(0, ((sensor.valor - sensor.min) / (sensor.max - sensor.min)) * 100));
+                    const isWarning = sensor.valor > sensor.max * 0.9 || sensor.valor < sensor.min * 1.1;
+                    const color = isWarning ? '#EF5350' : '#00E4A0';
+                    const circumference = 2 * Math.PI * 38;
+                    const offset = circumference - (pct / 100) * circumference;
+                    return `
+                    <div class="metric-card" style="text-align:center;">
+                        <div style="font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;">${key === 'ph' ? 'pH' : key === 'ec' ? 'Condutividade (EC)' : key.charAt(0).toUpperCase() + key.slice(1)}</div>
+                        <div class="gauge-ring" style="margin:0 auto 10px;">
+                            <svg width="100" height="100" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(0,228,160,0.08)" stroke-width="6"/>
+                                <circle cx="50" cy="50" r="38" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" style="transition:stroke-dashoffset 1s ease;"/>
+                            </svg>
+                            <span class="gauge-value" style="color:${color};">${sensor.valor}</span>
+                        </div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);">${sensor.unidade}</div>
+                        <div style="font-size:0.65rem;color:var(--text-muted);margin-top:4px;">Min: ${sensor.min} · Max: ${sensor.max}</div>
+                    </div>`;
+                }).join('')}
+            </div>
+        </div>
+
+        <!-- Gráficos de histórico -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px;">
+            <div class="chart-container fade-up" style="animation-delay:0.2s">
+                <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:14px;">pH - Últimas 24h</h3>
+                <canvas id="monChart1" height="180"></canvas>
+            </div>
+            <div class="chart-container fade-up" style="animation-delay:0.25s">
+                <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:14px;">Temperatura - Últimas 24h</h3>
+                <canvas id="monChart2" height="180"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-container fade-up" style="animation-delay:0.3s">
+            <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:14px;">Condutividade Elétrica (EC) - Últimas 24h</h3>
+            <canvas id="monChart3" height="160"></canvas>
+        </div>
+    </div>`;
+}
+
+function initMonitoramentoCharts() {
+    const chartOpts = (color, yLabel) => ({
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { ticks: { color: '#4A7A5A', font: { size: 10 } }, grid: { color: 'rgba(26,64,48,0.3)' } },
+            y: { ticks: { color: '#4A7A5A', font: { size: 10 } }, grid: { color: 'rgba(26,64,48,0.3)' }, title: { display: true, text: yLabel, color: '#4A7A5A', font: { size: 10 } } }
+        },
+        elements: { point: { radius: 3, hoverRadius: 6 }, line: { tension: 0.4 } }
+    });
+
+    const ctx1 = document.getElementById('monChart1')?.getContext('2d');
+    if (ctx1) {
+        charts.mon1 = new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: appData.monitoramento.horas,
+                datasets: [{
+                    data: appData.monitoramento.historicoPH,
+                    borderColor: '#00E4A0',
+                    backgroundColor: 'rgba(0,228,160,0.1)',
+                    fill: true,
+                    borderWidth: 2
+                }]
+            },
+            options: chartOpts('#00E4A0', 'pH')
+        });
+    }
+
+    const ctx2 = document.getElementById('monChart2')?.getContext('2d');
+    if (ctx2) {
+        charts.mon2 = new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: appData.monitoramento.horas,
+                datasets: [{
+                    data: appData.monitoramento.historicoTemp,
+                    borderColor: '#EF5350',
+                    backgroundColor: 'rgba(239,83,80,0.1)',
+                    fill: true,
+                    borderWidth: 2
+                }]
+            },
+            options: chartOpts('#EF5350', '°C')
+        });
+    }
+
+    const ctx3 = document.getElementById('monChart3')?.getContext('2d');
+    if (ctx3) {
+        charts.mon3 = new Chart(ctx3, {
+            type: 'line',
+            data: {
+                labels: appData.monitoramento.horas,
+                datasets: [{
+                    data: appData.monitoramento.historicoEC,
+                    borderColor: '#00B8D4',
+                    backgroundColor: 'rgba(0,184,212,0.1)',
+                    fill: true,
+                    borderWidth: 2
+                }]
+            },
+            options: chartOpts('#00B8D4', 'mS/cm')
+        });
+    }
+}
+
+// ===== FINANCEIRO =====
+function renderFinanceiro() {
+    return `
+    <div style="padding:28px;">
+        <!-- Métricas financeiras -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:28px;" class="fade-up">
+            <div class="metric-card" style="border-left:3px solid var(--accent);">
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Receita Mensal</div>
+                <div style="font-family:'Space Grotesk';font-size:1.5rem;font-weight:700;color:var(--accent);">${formatCurrency(appData.finance.receitaMensal)}</div>
+            </div>
+            <div class="metric-card" style="border-left:3px solid var(--danger);">
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Despesas Mensais</div>
+                <div style="font-family:'Space Grotesk';font-size:1.5rem;font-weight:700;color:var(--danger);">${formatCurrency(appData.finance.despesaMensal)}</div>
+            </div>
+            <div class="metric-card" style="border-left:3px solid var(--warning);">
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Lucro Líquido</div>
+                <div style="font-family:'Space Grotesk';font-size:1.5rem;font-weight:700;color:var(--warning);">${formatCurrency(appData.finance.lucroMensal)}</div>
+            </div>
+            <div class="metric-card" style="border-left:3px solid var(--accent-secondary);">
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Margem de Lucro</div>
+                <div style="font-family:'Space Grotesk';font-size:1.5rem;font-weight:700;color:var(--accent-secondary);">${appData.finance.margemLucro}%</div>
+            </div>
+        </div>
+
+        <!-- Ações -->
+        <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;" class="fade-up" style="animation-delay:0.1s">
+            <button class="btn-primary" onclick="openModalNovaTransacao()"><i class="fas fa-plus" style="margin-right:6px;"></i>Nova Transação</button>
+            <button class="btn-secondary" onclick="showToast('Relatório financeiro exportado', 'success')"><i class="fas fa-file-pdf" style="margin-right:6px;"></i>Exportar Relatório</button>
+        </div>
+
+        <!-- Gráficos -->
+        <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:28px;">
+            <div class="chart-container fade-up" style="animation-delay:0.15s">
+                <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:14px;">Evolução Financeira (6 meses)</h3>
+                <canvas id="finChart1" height="200"></canvas>
+            </div>
+            <div class="chart-container fade-up" style="animation-delay:0.2s">
+                <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:14px;">Composição de Despesas</h3>
+                <canvas id="finChart2" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Tabela de transações -->
+        <div class="chart-container fade-up" style="animation-delay:0.25s">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <h3 style="font-size:0.95rem;font-weight:600;">Transações Recentes</h3>
+                <div style="display:flex;gap:6px;">
+                    <button class="tab-btn active" onclick="filterTransactions('todos', this)">Todos</button>
+                    <button class="tab-btn" onclick="filterTransactions('receita', this)">Receitas</button>
+                    <button class="tab-btn" onclick="filterTransactions('despesa', this)">Despesas</button>
+                </div>
+            </div>
+            <table class="data-table" id="transacoes-table">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Descrição</th>
+                        <th>Categoria</th>
+                        <th>Tipo</th>
+                        <th style="text-align:right;">Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${appData.finance.transacoes.map(t => `
+                    <tr data-tipo="${t.tipo}">
+                        <td style="color:var(--text-muted);">${formatDate(t.data)}</td>
+                        <td style="font-weight:500;">${t.descricao}</td>
+                        <td><span style="font-size:0.78rem;color:var(--text-secondary);background:rgba(0,228,160,0.06);padding:3px 8px;border-radius:4px;">${t.categoria}</span></td>
+                        <td><span class="status-badge ${t.tipo === 'receita' ? 'status-growing' : 'status-dormant'}">${t.tipo === 'receita' ? 'Receita' : 'Despesa'}</span></td>
+                        <td style="text-align:right;font-family:'Space Grotesk';font-weight:600;color:${t.valor > 0 ? 'var(--accent)' : 'var(--danger)'};">${t.valor > 0 ? '+' : '-'}${formatCurrency(t.valor)}</td>
+                    </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        </div>
+    </div>`;
+}
+
+function initFinanceiroCharts() {
+    const ctx1 = document.getElementById('finChart1')?.getContext('2d');
+    if (ctx1) {
+        charts.fin1 = new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: appData.finance.meses,
+                datasets: [
+                    {
+                        label: 'Receita',
+                        data: appData.finance.receitaMensalHist,
+                        borderColor: '#00E4A0',
+                        backgroundColor: 'rgba(0,228,160,0.1)',
+                        fill: true,
+                        borderWidth: 2,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#00E4A0'
+                    },
+                    {
+                        label: 'Despesa',
+                        data: appData.finance.despesaMensalHist,
+                        borderColor: '#EF5350',
+                        backgroundColor: 'rgba(239,83,80,0.1)',
+                        fill: true,
+                        borderWidth: 2,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#EF5350'
+                    },
+                    {
+                        label: 'Lucro',
+                        data: appData.finance.receitaMensalHist.map((r, i) => r - appData.finance.despesaMensalHist[i]),
+                        borderColor: '#F5A623',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#F5A623',
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#81C784', font: { size: 11 }, usePointStyle: true } } },
+                scales: {
+                    x: { ticks: { color: '#4A7A5A' }, grid: { color: 'rgba(26,64,48,0.3)' } },
+                    y: { ticks: { color: '#4A7A5A', callback: v => 'R$ ' + (v/1000) + 'k' }, grid: { color: 'rgba(26,64,48,0.3)' } }
+                }
+            }
+        });
+    }
+
+    const ctx2 = document.getElementById('finChart2')?.getContext('2d');
+    if (ctx2) {
+        charts.fin2 = new Chart(ctx2, {
+            type: 'doughnut',
+            data: {
+                labels: ['Insumos', 'Energia', 'Manutenção', 'Sementes', 'Mão de Obra', 'Outros'],
+                datasets: [{
+                    data: [3200, 1240, 1450, 680, 4100, 1710],
+                    backgroundColor: ['#00E4A0', '#00B8D4', '#F5A623', '#EF5350', '#9C27B0', '#607D8B'],
+                    borderWidth: 0,
+                    spacing: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: { legend: { position: 'bottom', labels: { color: '#81C784', font: { size: 10 }, padding: 10, usePointStyle: true } } }
+            }
+        });
+    }
+}
+
+function filterTransactions(tipo, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('#transacoes-table tbody tr').forEach(row => {
+        if (tipo === 'todos') {
+            row.style.display = '';
+        } else {
+            row.style.display = row.dataset.tipo === tipo ? '' : 'none';
+        }
+    });
+}
+
+// ===== AJUSTES =====
+function renderAjustes() {
+    const cfg = appData.ajustes.configuracoes;
+    return `
+    <div style="padding:28px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+            <!-- Configurações gerais -->
+            <div class="chart-container fade-up">
+                <h3 style="font-size:1rem;font-weight:600;margin-bottom:20px;">Configurações Gerais</h3>
+                <div style="display:flex;flex-direction:column;gap:18px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <div style="font-size:0.9rem;font-weight:500;">Notificações</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">Receber alertas de sensores e sistema</div>
+                        </div>
+                        <label style="position:relative;display:inline-block;width:44px;height:24px;">
+                            <input type="checkbox" ${cfg.notificacoes ? 'checked' : ''} onchange="toggleConfig('notificacoes', this.checked)" style="opacity:0;width:0;height:0;">
+                            <span style="position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:${cfg.notificacoes ? 'var(--accent)' : 'var(--border)'};border-radius:24px;transition:0.3s;"></span>
+                            <span style="position:absolute;content:'';height:18px;width:18px;left:${cfg.notificacoes ? '23px' : '3px'};bottom:3px;background:white;border-radius:50%;transition:0.3s;"></span>
+                        </label>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <div style="font-size:0.9rem;font-weight:500;">Automação</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">Controle automático de bombas e luz</div>
+                        </div>
+                        <label style="position:relative;display:inline-block;width:44px;height:24px;">
+                            <input type="checkbox" ${cfg.automacao ? 'checked' : ''} onchange="toggleConfig('automacao', this.checked)" style="opacity:0;width:0;height:0;">
+                            <span style="position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:${cfg.automacao ? 'var(--accent)' : 'var(--border)'};border-radius:24px;transition:0.3s;"></span>
+                            <span style="position:absolute;content:'';height:18px;width:18px;left:${cfg.automacao ? '23px' : '3px'};bottom:3px;background:white;border-radius:50%;transition:0.3s;"></span>
+                        </label>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <div style="font-size:0.9rem;font-weight:500;">Bomba Automática</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">Ciclo automático de irrigação</div>
+                        </div>
+                        <label style="position:relative;display:inline-block;width:44px;height:24px;">
+                            <input type="checkbox" ${cfg.bombaAutomatica ? 'checked' : ''} onchange="toggleConfig('bombaAutomatica', this.checked)" style="opacity:0;width:0;height:0;">
+                            <span style="position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:${cfg.bombaAutomatica ? 'var(--accent)' : 'var(--border)'};border-radius:24px;transition:0.3s;"></span>
+                            <span style="position:absolute;content:'';height:18px;width:18px;left:${cfg.bombaAutomatica ? '23px' : '3px'};bottom:3px;background:white;border-radius:50%;transition:0.3s;"></span>
+                        </label>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <div style="font-size:0.9rem;font-weight:500;">Iluminação Automática</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);">Controle de fotoperíodo</div>
+                        </div>
+                        <label style="position:relative;display:inline-block;width:44px;height:24px;">
+                            <input type="checkbox" ${cfg.iluminacaoAutomatica ? 'checked' : ''} onchange="toggleConfig('iluminacaoAutomatica', this.checked)" style="opacity:0;width:0;height:0;">
+                            <span style="position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:${cfg.iluminacaoAutomatica ? 'var(--accent)' : 'var(--border)'};border-radius:24px;transition:0.3s;"></span>
+                            <span style="position:absolute;content:'';height:18px;width:18px;left:${cfg.iluminacaoAutomatica ? '23px' : '3px'};bottom:3px;background:white;border-radius:50%;transition:0.3s;"></span>
+                        </label>
+                    </div>
+                    <div>
+                        <div style="font-size:0.9rem;font-weight:500;margin-bottom:8px;">Intervalo de Leitura dos Sensores</div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <input type="range" min="5" max="60" value="${cfg.intervaloLeitura}" oninput="document.getElementById('intervalo-val').textContent=this.value+'min'; appData.ajustes.configuracoes.intervaloLeitura=parseInt(this.value)" style="flex:1;accent-color:var(--accent);">
+                            <span id="intervalo-val" style="font-size:0.85rem;color:var(--accent);font-weight:600;min-width:50px;">${cfg.intervaloLeitura}min</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parâmetros de nutrientes -->
+            <div class="chart-container fade-up" style="animation-delay:0.1s">
+                <h3 style="font-size:1rem;font-weight:600;margin-bottom:20px;">Parâmetros de Nutrientes</h3>
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                    ${appData.ajustes.nutrientes.map((n, i) => `
+                    <div style="background:var(--bg-deep);border-radius:10px;padding:14px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                            <span style="font-weight:600;font-size:0.9rem;">${n.nome}</span>
+                            <span style="font-size:0.72rem;color:var(--text-muted);">${n.fornecimento}</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <input type="number" value="${n.quantidade}" class="form-input" style="width:100px;text-align:center;" onchange="appData.ajustes.nutrientes[${i}].quantidade=parseFloat(this.value); showToast('${n.nome} atualizado para '+this.value+'${n.unidade}', 'success')">
+                            <span style="font-size:0.85rem;color:var(--text-muted);">${n.unidade}</span>
+                        </div>
+                    </div>
+                    `).join('')}
+                </div>
+                <button class="btn-primary" style="margin-top:16px;width:100%;" onclick="showToast('Parâmetros de nutrientes salvos com sucesso', 'success')">
+                    <i class="fas fa-save" style="margin-right:6px;"></i>Salvar Parâmetros
+                </button>
+            </div>
+
+            <!-- Limites dos sensores -->
+            <div class="chart-container fade-up" style="animation-delay:0.15s;grid-column:1/-1;">
+                <h3 style="font-size:1rem;font-weight:600;margin-bottom:20px;">Limites dos Sensores</h3>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;">
+                    ${Object.entries(appData.monitoramento.sensores).map(([key, s]) => `
+                    <div style="background:var(--bg-deep);border-radius:10px;padding:14px;">
+                        <div style="font-weight:600;font-size:0.85rem;margin-bottom:10px;">${key === 'ph' ? 'pH' : key === 'ec' ? 'EC' : key.charAt(0).toUpperCase() + key.slice(1)} (${s.unidade})</div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <div style="flex:1;">
+                                <label style="font-size:0.68rem;color:var(--text-muted);">Mín</label>
+                                <input type="number" value="${s.min}" step="0.1" class="form-input" style="padding:6px 10px;font-size:0.82rem;" onchange="appData.monitoramento.sensores['${key}'].min=parseFloat(this.value)">
+                            </div>
+                            <div style="flex:1;">
+                                <label style="font-size:0.68rem;color:var(--text-muted);">Atual</label>
+                                <div style="padding:6px 10px;font-size:0.82rem;color:var(--accent);font-weight:600;font-family:'Space Grotesk';">${s.valor}</div>
+                            </div>
+                            <div style="flex:1;">
+                                <label style="font-size:0.68rem;color:var(--text-muted);">Máx</label>
+                                <input type="number" value="${s.max}" step="0.1" class="form-input" style="padding:6px 10px;font-size:0.82rem;" onchange="appData.monitoramento.sensores['${key}'].max=parseFloat(this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    `).join('')}
+                </div>
+                <button class="btn-primary" style="margin-top:16px;" onclick="showToast('Limites dos sensores atualizados', 'success')">
+                    <i class="fas fa-save" style="margin-right:6px;"></i>Salvar Limites
+                </button>
+            </div>
+        </div>
+    </div>`;
+}
+
+function toggleConfig(key, value) {
+    appData.ajustes.configuracoes[key] = value;
+    showToast(`${key} ${value ? 'ativado' : 'desativado'}`, value ? 'success' : 'warning');
+}
+
+// ===== HISTÓRICO =====
+function renderHistorico() {
+    const historico = [
+        { data: '2024-01-15', tipo: 'colheita', descricao: 'Colheita de Alface Crespa - Lote #45', quantidade: '220 unidades', valor: 3200 },
+        { data: '2024-01-12', tipo: 'plantio', descricao: 'Plantio de Tomate Cereja - Lote #31', quantidade: '60 mudas', valor: null },
+        { data: '2024-01-10', tipo: 'manutencao', descricao: 'Troca de solução nutritiva - Setor A', quantidade: '500L', valor: null },
+        { data: '2024-01-08', tipo: 'colheita', descricao: 'Colheita de Manjericão - Lote #21', quantidade: '100 molhos', valor: 2100 },
+        { data: '2024-01-05', tipo: 'plantio', descricao: 'Plantio de Alface Crespa - Lote #47', quantidade: '240 mudas', valor: null },
+        { data: '2024-01-03', tipo: 'ajuste', descricao: 'Ajuste de pH - Setor B1 (6.8 → 6.3)', quantidade: '', valor: null },
+        { data: '2023-12-28', tipo: 'colheita', descricao: 'Colheita de Rúcula - Lote #10', quantidade: '180 maços', valor: 1850 },
+        { data: '2023-12-20', tipo: 'plantio', descricao: 'Plantio de Rúcula - Lote #12', quantidade: '180 mudas', valor: null },
+        { data: '2023-12-18', tipo: 'manutencao', descricao: 'Reparo da bomba Setor B', quantidade: '', valor: -450 },
+        { data: '2023-12-15', tipo: 'plantio', descricao: 'Plantio de Espinafre - Lote #18', quantidade: '150 mudas', valor: null },
+    ];
+
+    const icons = { colheita: 'fa-basket-shopping', plantio: 'fa-seedling', manutencao: 'fa-wrench', ajuste: 'fa-sliders-h' };
+    const colors = { colheita: 'var(--accent)', plantio: 'var(--accent-secondary)', manutencao: 'var(--warning)', ajuste: 'var(--text-muted)' };
+
+    return `
+    <div style="padding:28px;">
+        <div style="display:flex;gap:10px;margin-bottom:24px;" class="fade-up">
+            <button class="btn-secondary" onclick="showToast('Relatório de histórico exportado', 'success')"><i class="fas fa-download" style="margin-right:6px;"></i>Exportar</button>
+        </div>
+
+        <div class="chart-container fade-up" style="animation-delay:0.1s;">
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:20px;">Linha do Tempo</h3>
+            <div style="position:relative;padding-left:30px;">
+                ${historico.map((h, i) => `
+                <div style="position:relative;padding-bottom:24px;padding-left:24px;border-left:2px solid var(--border);">
+                    <div style="position:absolute;left:-14px;top:0;width:28px;height:28px;border-radius:50%;background:var(--bg-card);border:2px solid ${colors[h.tipo]};display:flex;align-items:center;justify-content:center;">
+                        <i class="fas ${icons[h.tipo]}" style="font-size:0.65rem;color:${colors[h.tipo]};"></i>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                        <div>
+                            <div style="font-size:0.85rem;font-weight:600;">${h.descricao}</div>
+                            <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px;">${h.quantidade}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div style="font-size:0.75rem;color:var(--text-muted);">${formatDate(h.data)}</div>
+                            ${h.valor ? `<div style="font-family:'Space Grotesk';font-weight:600;font-size:0.85rem;color:${h.valor > 0 ? 'var(--accent)' : 'var(--danger)'};">${h.valor > 0 ? '+' : ''}${formatCurrency(h.valor)}</div>` : ''}
+                        </div>
+                    </div>
+                </div>
+                `).join('')}
+            </div>
+        </div>
+    </div>`;
+}
+
+// ===== NOTIFICAÇÕES =====
+function renderNotificacoes() {
+    const notificacoes = [
+        { id: 1, tipo: 'danger', titulo: 'Temperatura elevada', msg: 'Setor C1 registrou 29°C, acima do limite de 28°C. Verifique o sistema de ventilação.', horario: '13:15 - Hoje', lida: false },
+        { id: 2, tipo: 'warning', titulo: 'pH acima do ideal', msg: 'O pH do setor B1 está em 6.8. Recomenda-se ajuste para manter entre 5.5 e 6.5.', horario: '14:32 - Hoje', lida: false },
+        { id: 3, tipo: 'info', titulo: 'Solução nutritiva baixa', msg: 'O tanque de solução nutritiva 2 está abaixo de 30%. Programe o reabastecimento.', horario: '11:45 - Hoje', lida: false },
+        { id: 4, tipo: 'success', titulo: 'Colheita pronta', msg: 'O lote de Rúcula #12 atingiu 95% de progresso e está pronto para colheita.', horario: '09:00 - Hoje', lida: true },
+        { id: 5, tipo: 'success', titulo: 'Venda registrada', msg: 'Venda de Alface Crespa - Lote #47 registrada no valor de R$ 3.200,00.', horario: '16:30 - Ontem', lida: true },
+        { id: 6, tipo: 'info', titulo: 'Manutenção programada', msg: 'Troca de solução nutritiva do Setor A programada para amanhã às 08:00.', horario: '15:00 - Ontem', lida: true },
+    ];
+
+    const icons = { danger: 'fa-exclamation-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle', success: 'fa-check-circle' };
+    const colors = { danger: '#EF5350', warning: '#F5A623', info: '#00B8D4', success: '#00E4A0' };
+
+    return `
+    <div style="padding:28px;">
+        <div style="display:flex;gap:10px;margin-bottom:24px;" class="fade-up">
+            <button class="btn-secondary" onclick="markAllRead()"><i class="fas fa-check-double" style="margin-right:6px;"></i>Marcar todas como lidas</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            ${notificacoes.map(n => `
+            <div class="metric-card fade-up" style="display:flex;gap:14px;align-items:flex-start;opacity:${n.lida ? '0.6' : '1'};${!n.lida ? 'border-left:3px solid ' + colors[n.tipo] : ''}">
+                <div style="width:40px;height:40px;border-radius:10px;background:${colors[n.tipo]}15;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <i class="fas ${icons[n.tipo]}" style="color:${colors[n.tipo]};"></i>
+                </div>
+                <div style="flex:1;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <h4 style="font-size:0.9rem;font-weight:600;">${n.titulo}</h4>
+                        <span style="font-size:0.72rem;color:var(--text-muted);">${n.horario}</span>
+                    </div>
+                    <p style="font-size:0.82rem;color:var(--text-secondary);margin-top:4px;">${n.msg}</p>
+                </div>
+                ${!n.lida ? `<div style="width:8px;height:8px;border-radius:50%;background:${colors[n.tipo]};flex-shrink:0;margin-top:8px;"></div>` : ''}
+            </div>
+            `).join('')}
+        </div>
+    </div>`;
+}
+
+function markAllRead() {
+    showToast('Todas as notificações marcadas como lidas', 'success');
+}
+
+// ===== MODAIS =====
+function openModalNovoCultivo() {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.id = 'modal-overlay';
+    overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
+    overlay.innerHTML = `
+    <div class="modal-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <h3 style="font-size:1.1rem;font-weight:700;">Novo Cultivo</h3>
+            <button onclick="closeModal()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.1rem;"><i class="fas fa-times"></i></button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+                <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Nome da Planta</label>
+                <input type="text" class="form-input" placeholder="Ex: Alface Crespa" id="cultivo-nome">
+            </div>
+            <div>
+                <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Variedade</label>
+                <input type="text" class="form-input" placeholder="Ex: Vanda" id="cultivo-variedade">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                    <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Setor</label>
+                    <select class="form-input form-select" id="cultivo-setor">
+                        ${appData.plantio.setores.map(s => `<option value="${s.id}">${s.id} - ${s.tipo}</option>`).join('')}
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Quantidade</label>
+                    <input type="number" class="form-input" placeholder="0" id="cultivo-qtd" min="1">
+                </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div>
+                    <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Data de Plantio</label>
+                    <input type="date" class="form-input" id="cultivo-data">
+                </div>
+                <div>
+                    <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Previsão de Colheita</label>
+                    <input type="date" class="form-input" id="cultivo-colheita">
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+                <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn-primary" onclick="salvarCultivo()">Criar Cultivo</button>
+            </div>
+        </div>
+    </div>`;
+    document.body.appendChild(overlay);
+}
+
+function salvarCultivo() {
+    const nome = document.getElementById('cultivo-nome')?.value;
+    const variedade = document.getElementById('cultivo-variedade')?.value;
+    const setor = document.getElementById('cultivo-setor')?.value;
+    const qtd = document.getElementById('cultivo-qtd')?.value;
+
+    if (!nome || !variedade || !qtd) {
+        showToast('Preencha todos os campos obrigatórios', 'warning');
+        return;
+    }
+
+    appData.plantio.cultivos.push({
+        id: Date.now(),
+        nome,
+        variedade,
+        status: 'muda',
+        plantio: new Date().toISOString().split('T')[0],
+        colheitaPrev: document.getElementById('cultivo-colheita')?.value || '',
+        setor,
+        quantidade: parseInt(qtd),
+        progresso: 5,
+        ph: 6.2,
+        ec: 1.4
+    });
+
+    closeModal();
+    showToast(`Cultivo de ${nome} criado com sucesso`, 'success');
+    if (currentPage === 'plantio') navigateTo('plantio');
+}
+
+function openModalNovaTransacao() {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.id = 'modal-overlay';
+    overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
+    overlay.innerHTML = `
+    <div class="modal-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <h3 style="font-size:1.1rem;font-weight:700;">Nova Transação</h3>
+            <button onclick="closeModal()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.1rem;"><i class="fas fa-times"></i></button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+            <div>
+                <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Tipo</label>
+                <select class="form-input form-select" id="transacao-tipo">
+                    <option value="receita">Receita</option>
+                    <option value="despesa">Despesa</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Categoria</label>
+                <select class="form-input form-select" id="transacao-categoria">
+                    <option value="Venda">Venda de Produto</option>
+                    <option value="Insumos">Insumos</option>
+                    <option value="Energia">Energia</option>
+                    <option value="Manutenção">Manutenção</option>
+                    <option value="Sementes">Sementes</option>
+                    <option value="Outros">Outros</option>
+                </select>
+            </div>
+            <div>
+                <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Descrição</label>
+                <input type="text" class="form-input" placeholder="Descrição da transação" id="transacao-desc">
+            </div>
+            <div>
+                <label style="font-size:0.78rem;color:var(--text-muted);display:block;margin-bottom:4px;">Valor (R$)</label>
+                <input type="number" class="form-input" placeholder="0.00" step="0.01" id="transacao-valor">
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+                <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn-primary" onclick="salvarTransacao()">Registrar</button>
+            </div>
+        </div>
+    </div>`;
+    document.body.appendChild(overlay);
+}
+
+function salvarTransacao() {
+    const tipo = document.getElementById('transacao-tipo')?.value;
+    const categoria = document.getElementById('transacao-categoria')?.value;
+    const desc = document.getElementById('transacao-desc')?.value;
+    const valor = parseFloat(document.getElementById('transacao-valor')?.value);
+
+    if (!desc || !valor || valor <= 0) {
+        showToast('Preencha todos os campos corretamente', 'warning');
+        return;
+    }
+
+    const valorFinal = tipo === 'despesa' ? -valor : valor;
+    appData.finance.transacoes.unshift({
+        id: Date.now(),
+        tipo,
+        categoria,
+        descricao: desc,
+        valor: valorFinal,
+        data: new Date().toISOString().split('T')[0]
+    });
+
+    if (tipo === 'receita') {
+        appData.finance.receitaMensal += valor;
+    } else {
+        appData.finance.despesaMensal += valor;
+    }
+    appData.finance.lucroMensal = appData.finance.receitaMensal - appData.finance.despesaMensal;
+    appData.finance.margemLucro = ((appData.finance.lucroMensal / appData.finance.receitaMensal) * 100).toFixed(1);
+
+    closeModal();
+    showToast(`${tipo === 'receita' ? 'Receita' : 'Despesa'} registrada com sucesso`, 'success');
+    if (currentPage === 'financeiro') navigateTo('financeiro');
+}
+
+function closeModal() {
+    const overlay = document.getElementById('modal-overlay');
+    if (overlay) overlay.remove();
+}
+
+function showNotifications() {
+    navigateTo('notificacoes');
+}
+
+// ===== ATUALIZAÇÃO SIMULADA DOS SENSORES =====
+function simulateSensorUpdate() {
+    Object.entries(appData.monitoramento.sensores).forEach(([key, sensor]) => {
+        const variation = (Math.random() - 0.5) * 0.1;
+        sensor.valor = Math.round((sensor.valor + variation) * 100) / 100;
+        sensor.valor = Math.max(sensor.min * 0.8, Math.min(sensor.max * 1.2, sensor.valor));
+        sensor.status = (sensor.valor >= sensor.min && sensor.valor <= sensor.max) ? 'ok' : 'alert';
+    });
+
+    // Atualizar display se estiver no monitoramento
+    if (currentPage === 'monitoramento') {
+        // Atualização suave dos valores exibidos (sem re-renderizar tudo)
+    }
+}
+
+// Atualizar sensores a cada 8 segundos
+setInterval(simulateSensorUpdate, 8000);
+
+// ===== INICIALIZAÇÃO =====
+document.addEventListener('DOMContentLoaded', () => {
+    navigateTo('dashboard');
+});
+
+// Atalho de teclado
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
+</html>
